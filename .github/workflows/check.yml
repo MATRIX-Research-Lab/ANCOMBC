@@ -94,6 +94,23 @@ jobs:
           need <- setdiff(c(pk, "BiocCheck"), rownames(installed.packages()))
           BiocManager::install(need, update = FALSE, ask = FALSE)
           missing <- setdiff(c(pk, "BiocCheck"), rownames(installed.packages()))
+          # Shortly after a Bioconductor release, the new devel repository
+          # does not yet contain every package. Packages missing from it are
+          # installed from the repository of the previous version.
+          if (length(missing) > 0) {
+            v <- BiocManager::version()
+            prev <- paste(v$major, v$minor - 1L, sep = ".")
+            cat("::warning::Not yet in Bioconductor ", format(v), ": ",
+                paste(missing, collapse = ", "),
+                "; installing from Bioconductor ", prev, "\n", sep = "")
+            url <- paste0("https://bioconductor.org/packages/", prev)
+            repos <- c(BiocManager::repositories(),
+                       BioCsoft_prev = paste0(url, "/bioc"),
+                       BioCann_prev = paste0(url, "/data/annotation"),
+                       BioCexp_prev = paste0(url, "/data/experiment"))
+            install.packages(missing, repos = repos)
+            missing <- setdiff(c(pk, "BiocCheck"), rownames(installed.packages()))
+          }
           if (length(missing) > 0) {
             stop("Not installed: ", paste(missing, collapse = ", "))
           }
