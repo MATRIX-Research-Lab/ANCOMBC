@@ -1,3 +1,18 @@
+version 2.15.5 (last update 2026-11-25)
+        + Add the function ancombc3 (ANCOM-BC3): differential abundance,
+          differential prevalence, and omnibus tests under a zero-inflated
+          Poisson-log-normal model, with the global test, pairwise
+          comparisons, the Dunnett's type of test, the trend test, and
+          repeated measures; ancombc3 requires the package torch, which is
+          listed in Suggests
+        + Add ancombc3_default_settings, plot_ancombc3_training, and the
+          print and summary methods for the result of ancombc3
+        + Add compiled code (src) for the second stage of ancombc3
+        + Add the vignette ANCOM-BC3 Tutorial
+        + Pass the library paths of the calling session to the worker
+          processes when n_cl > 1 in ancom, ancombc, ancombc2, secom_linear,
+          and secom_dist
+
 version 2.15.4 (last update 2026-11-25)
         + Compute the inverse cross-product matrix of the sandwich variance
           from the Moore-Penrose inverse of the design matrix in ancombc and
