@@ -790,6 +790,8 @@
     if(is.na(kappa2_0)|kappa2_0 == 0) kappa2_0 = 1
 
     # Apply E-M algorithm
+    # Nelder-Mead options
+
     # Store all paras in vectors/matrices
     pi0_vec = pi0_0
     pi1_vec = pi1_0
@@ -840,11 +842,11 @@
                          sum(r2i/(nu0+kappa2), na.rm = TRUE), 0)
         if (is.na(l2_new)) l2_new = 0
 
-        # One-dimensional updates of kappa1 and kappa2 on [0, upper]
-        kappa1_new = .bias_em_kappa(beta = beta, nu0 = nu0, weights = r1i,
-                                    centre = delta + l1, current = kappa1)
-        kappa2_new = .bias_em_kappa(beta = beta, nu0 = nu0, weights = r2i,
-                                    centre = delta + l2, current = kappa2)
+        # A bounded simplex can collapse at zero even when the variance
+        # objective decreases immediately to its right. Search the scalar
+        # variance interval and explicitly retain its boundary/current values.
+        kappa1_new = .ancombc_variance(beta, nu0, r1i, delta + l1, kappa1)
+        kappa2_new = .ancombc_variance(beta, nu0, r2i, delta + l2, kappa2)
 
         # Merge to the paras vectors/matrices
         pi0_vec = c(pi0_vec, pi0_new)
@@ -901,6 +903,24 @@
     output = c(delta_em = delta_em,
                delta_wls = delta_wls,
                var_delta = var_delta)
+}
+
+# Conditional negative log likelihood for a component's extra variance.
+# For t >= max((beta - centre)^2), every derivative term is nonnegative,
+# so a minimizer exists inside this finite interval. Brent's search does not
+# certify global optimality for arbitrary heterogeneous variances.
+.ancombc_variance = function(beta, nu0, weights, centre, current) {
+    if (!any(weights > 0)) return(current)
+    upper = max((beta - centre)^2)
+    if (upper == 0) return(0)
+    objective = function(t) {
+        -sum(weights * dnorm(beta, centre, sqrt(nu0 + t), log = TRUE))
+    }
+    candidate = stats::optimize(objective, interval = c(0, upper),
+                               tol = .Machine$double.eps^0.5)$minimum
+    candidates = c(0, candidate, upper, current)
+    values = vapply(candidates, objective, numeric(1))
+    candidates[which.min(values)]
 }
 
 
